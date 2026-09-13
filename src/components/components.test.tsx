@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import EmptyState from './EmptyState'
 import ErrorBanner from './ErrorBanner'
 import ConfirmButton from './ConfirmButton'
@@ -46,7 +46,7 @@ describe('ConfirmButton', () => {
 })
 
 describe('SlideOver', () => {
-  it('renders content when open and hides when closed', () => {
+  it('renders content when open and hides when closed', async () => {
     const { rerender } = render(
       <SlideOver open title="Catat Transaksi" onClose={() => {}}>
         <p>isi</p>
@@ -58,7 +58,9 @@ describe('SlideOver', () => {
         <p>isi</p>
       </SlideOver>,
     )
-    expect(screen.queryByText('Catat Transaksi')).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByText('Catat Transaksi')).not.toBeInTheDocument(),
+    )
   })
 })
 

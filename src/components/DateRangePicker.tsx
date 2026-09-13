@@ -75,7 +75,7 @@ export default function DateRangePicker({
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`flex items-center gap-2 rounded-xl border bg-white/5 px-3 py-2 text-left text-sm transition-colors hover:border-line-strong focus:border-brand focus:outline-none ${
+        className={`flex items-center gap-2 rounded-xl border bg-hover px-3 py-2 text-left text-sm transition-colors hover:border-line-strong focus:border-brand focus:outline-none ${
           open ? 'border-brand' : 'border-line'
         } ${active ? 'pr-8' : ''}`}
       >
@@ -93,7 +93,7 @@ export default function DateRangePicker({
           type="button"
           aria-label="Bersihkan filter tanggal"
           onClick={onClear}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-fg-muted transition-colors hover:bg-white/10 hover:text-fg-primary"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-fg-muted transition-colors hover:bg-hover-strong hover:text-fg-primary"
         >
           <X size={14} />
         </button>

@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { register } from '../api/auth'
 import { useAuth } from '../auth/AuthContext'
+import AuthLayout from '../components/auth/AuthLayout'
+import PasswordInput from '../components/auth/PasswordInput'
 import ErrorBanner from '../components/ErrorBanner'
 
 export default function RegisterPage() {
@@ -9,70 +11,98 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const { setAuth } = useAuth()
   const navigate = useNavigate()
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    if (password.length < 6) {
+      setError('Password minimal 6 karakter')
+      return
+    }
+    setBusy(true)
     try {
       const auth = await register(email, password, displayName)
       setAuth(auth)
-      navigate('/')
+      navigate('/dashboard')
     } catch {
       setError('Pendaftaran gagal. Periksa input Anda.')
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink-950 px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-surface-card p-8 backdrop-blur-sm"
-      >
-        <div className="space-y-1 text-center">
-          <p className="text-2xl font-semibold tracking-tight">
-            <span className="text-brand-bright">◆</span> dompet
-          </p>
-          <p className="text-sm text-fg-secondary">Buat akun baru</p>
-        </div>
-        {error && <ErrorBanner message={error} />}
-        <input
-          className="w-full rounded-xl border border-line bg-white/5 px-4 py-2.5 text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none"
-          placeholder="Nama"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          required
-        />
-        <input
-          className="w-full rounded-xl border border-line bg-white/5 px-4 py-2.5 text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none"
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          className="w-full rounded-xl border border-line bg-white/5 px-4 py-2.5 text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none"
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button
-          className="w-full rounded-xl bg-brand py-2.5 font-semibold text-ink-950 transition-colors hover:bg-brand-bright active:scale-[0.98]"
-          type="submit"
-        >
-          Daftar
-        </button>
-        <p className="text-center text-sm text-fg-secondary">
+    <AuthLayout
+      title="Daftar"
+      subtitle="Buat akun gratis dalam satu menit"
+      footer={
+        <>
           Sudah punya akun?{' '}
           <Link className="font-medium text-brand-bright hover:underline" to="/login">
             Masuk
           </Link>
-        </p>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
+        {error && <ErrorBanner message={error} />}
+        <div>
+          <label htmlFor="register-name" className="mb-1 block text-sm text-fg-secondary">
+            Nama
+          </label>
+          <input
+            id="register-name"
+            autoComplete="name"
+            placeholder="Nama kamu"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            required
+            autoFocus
+            className={`field ${error ? 'border-danger focus:border-danger' : ''}`}
+          />
+        </div>
+        <div>
+          <label htmlFor="register-email" className="mb-1 block text-sm text-fg-secondary">
+            Email
+          </label>
+          <input
+            id="register-email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className={`field ${error ? 'border-danger focus:border-danger' : ''}`}
+          />
+        </div>
+        <div>
+          <label htmlFor="register-password" className="mb-1 block text-sm text-fg-secondary">
+            Password
+          </label>
+          <PasswordInput
+            id="register-password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            invalid={Boolean(error)}
+            describedBy="register-password-hint"
+          />
+          <p id="register-password-hint" className="mt-1 text-xs text-fg-muted">
+            Minimal 6 karakter.
+          </p>
+        </div>
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full rounded-xl bg-brand py-2.5 font-semibold text-onbrand transition-colors hover:bg-brand-bright active:scale-[0.99] disabled:opacity-60"
+        >
+          {busy ? 'Memproses…' : 'Daftar'}
+        </button>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

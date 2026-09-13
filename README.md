@@ -1,6 +1,6 @@
 # dompet-web
 
-Frontend untuk aplikasi manajemen dompet. React + Vite + TypeScript + Tailwind + TanStack Query + Recharts.
+Frontend untuk aplikasi manajemen dompet. React + Vite + TypeScript + Tailwind (tema terang/gelap) + TanStack Query + Recharts + Framer Motion.
 
 ## Prasyarat
 
@@ -25,27 +25,37 @@ npm run preview    # preview hasil build
 
 ```bash
 npm test           # vitest run
+npm run lint       # oxlint
 ```
 
 ## Struktur
 
 ```
 src/
-  api/          # axios client + interceptor JWT, endpoint calls
-  auth/         # AuthContext, ProtectedRoute
-  components/   # Layout (navbar)
-  lib/          # format.ts (formatRupiah)
-  pages/        # Login, Register, Dashboard, Transactions, Wallets, Categories, Analytics
-  test/         # test setup
-  App.tsx       # routing
-  main.tsx      # providers (QueryClient, Router, Auth)
+  api/              # axios client + interceptor JWT, endpoint calls
+  auth/             # AuthContext, ProtectedRoute
+  theme/            # ThemeContext (terang/gelap, persist di localStorage)
+  components/       # komponen UI bersama (Layout, SlideOver, dll)
+    landing/        # LandingNav, AppPreviewMock, Reveal, FaqItem
+    auth/           # AuthLayout, PasswordInput
+  lib/              # format.ts, chartTheme.ts
+  pages/            # Landing, Login, Register, Dashboard, dst
+  test/             # test setup
+  App.tsx           # routing
+  main.tsx          # providers (QueryClient, Router, Theme, Auth)
 ```
 
 ## Halaman
 
+- `/` — Landing page publik (hero, cara kerja, fitur, FAQ, CTA). Kalau sudah login, CTA berubah jadi "Buka Dashboard".
 - `/login`, `/register` — autentikasi (JWT disimpan di localStorage)
-- `/` — Dashboard (saldo + pie chart pengeluaran per kategori)
+- `/dashboard` — Dashboard (saldo + pie chart pengeluaran per kategori)
 - `/transactions` — catat & hapus transaksi
 - `/wallets` — kelola dompet
 - `/categories` — kelola kategori
 - `/analytics` — tren 6 bulan terakhir
+- `*` — halaman 404
+
+## Tema
+
+Aplikasi mendukung tema terang dan gelap. Preferensi disimpan di `localStorage` dan default mengikuti `prefers-color-scheme`. Toggle tersedia di landing page, halaman auth, dan top nav aplikasi. Token warna didefinisikan sebagai CSS variables di `src/index.css` dan dipakai lewat Tailwind (`bg-bg`, `text-fg-primary`, `border-line`, `bg-brand`, dst). Grafik Recharts membaca warna lewat `src/lib/chartTheme.ts`.

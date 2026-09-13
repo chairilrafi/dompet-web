@@ -58,7 +58,7 @@ export default function DatePicker({
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`flex w-full items-center gap-2 rounded-xl border bg-white/5 px-3 py-2 text-left text-sm transition-colors hover:border-line-strong focus:border-brand focus:outline-none ${
+        className={`flex w-full items-center gap-2 rounded-xl border bg-hover px-3 py-2 text-left text-sm transition-colors hover:border-line-strong focus:border-brand focus:outline-none ${
           open ? 'border-brand' : 'border-line'
         } ${value ? 'pr-8' : ''}`}
       >
@@ -76,7 +76,7 @@ export default function DatePicker({
           type="button"
           aria-label="Bersihkan tanggal"
           onClick={() => onChange(undefined)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-fg-muted transition-colors hover:bg-white/10 hover:text-fg-primary"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-fg-muted transition-colors hover:bg-hover-strong hover:text-fg-primary"
         >
           <X size={14} />
         </button>

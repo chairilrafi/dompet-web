@@ -13,8 +13,7 @@ import SlideOver from '../components/SlideOver'
 import SpotlightCard from '../components/SpotlightCard'
 import { useToast } from '../components/toast-context'
 
-const inputClass =
-  'w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none'
+const inputClass = 'field'
 
 interface FormState {
   name: string
@@ -96,7 +95,7 @@ export default function WalletsPage() {
         action={
           <button
             onClick={openCreate}
-            className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-brand-bright active:scale-[0.98]"
+            className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright active:scale-[0.98]"
           >
             <Plus size={16} weight="bold" /> Tambah
           </button>
@@ -114,7 +113,7 @@ export default function WalletsPage() {
           action={
             <button
               onClick={openCreate}
-              className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-brand-bright"
+              className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright"
             >
               <Plus size={16} weight="bold" /> Tambah dompet
             </button>
@@ -144,7 +143,7 @@ export default function WalletsPage() {
               </p>
               {w.monthlyTarget != null && w.monthlyTarget > 0 && (
                 <div className="mt-4">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-hover">
                     <div
                       className="h-full rounded-full bg-brand transition-all"
                       style={{ width: `${Math.min(100, (w.balance / w.monthlyTarget) * 100)}%` }}
@@ -186,7 +185,7 @@ export default function WalletsPage() {
           </div>
           <button
             disabled={create.isPending || update.isPending}
-            className="w-full rounded-xl bg-brand py-2.5 font-semibold text-ink-950 transition-colors hover:bg-brand-bright disabled:opacity-60"
+            className="w-full rounded-xl bg-brand py-2.5 font-semibold text-onbrand transition-colors hover:bg-brand-bright disabled:opacity-60"
             type="submit"
           >
             {create.isPending || update.isPending ? 'Menyimpan…' : 'Simpan'}

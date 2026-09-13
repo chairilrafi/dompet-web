@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: ['class', '[data-theme="dark"]'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -7,32 +8,43 @@ export default {
         sans: ['Outfit', 'system-ui', 'sans-serif'],
       },
       colors: {
+        bg: 'rgb(var(--c-bg) / <alpha-value>)',
         ink: {
-          950: '#0c0f0e',
-          900: '#111514',
+          950: 'rgb(var(--c-bg) / <alpha-value>)',
+          900: 'rgb(var(--c-elevated) / <alpha-value>)',
         },
+        elevated: 'rgb(var(--c-elevated) / <alpha-value>)',
         surface: {
-          DEFAULT: 'rgba(255,255,255,0.03)',
-          card: 'rgba(255,255,255,0.045)',
+          DEFAULT: 'rgb(var(--c-surface) / var(--c-surface-a))',
+          card: 'rgb(var(--c-surface) / var(--c-surface-a))',
+          solid: 'rgb(var(--c-elevated) / <alpha-value>)',
         },
+        hover: {
+          DEFAULT: 'rgb(var(--c-hover) / var(--c-hover-a))',
+          strong: 'rgb(var(--c-hover) / var(--c-hover-strong-a))',
+        },
+        scrim: 'rgb(var(--c-scrim) / var(--c-scrim-a))',
         line: {
-          DEFAULT: 'rgba(255,255,255,0.08)',
-          strong: 'rgba(255,255,255,0.14)',
+          DEFAULT: 'rgb(var(--c-line) / var(--c-line-a))',
+          strong: 'rgb(var(--c-line) / var(--c-line-strong-a))',
+          faint: 'rgb(var(--c-line) / var(--c-line-faint-a))',
         },
         fg: {
-          primary: '#e7ebe9',
-          secondary: '#9aa4a0',
-          muted: '#6b7672',
+          DEFAULT: 'rgb(var(--c-fg) / <alpha-value>)',
+          primary: 'rgb(var(--c-fg) / <alpha-value>)',
+          secondary: 'rgb(var(--c-fg-secondary) / <alpha-value>)',
+          muted: 'rgb(var(--c-fg-muted) / <alpha-value>)',
         },
         brand: {
-          DEFAULT: '#10b981',
-          bright: '#34d399',
-          dim: 'rgba(16,185,129,0.12)',
+          DEFAULT: 'rgb(var(--c-brand) / <alpha-value>)',
+          bright: 'rgb(var(--c-brand-bright) / <alpha-value>)',
+          dim: 'rgb(var(--c-brand) / var(--c-brand-dim-a))',
         },
-        danger: '#f87171',
+        danger: 'rgb(var(--c-danger) / <alpha-value>)',
+        onbrand: 'rgb(var(--c-on-brand) / <alpha-value>)',
       },
       boxShadow: {
-        card: '0 8px 24px -12px rgba(0,0,0,0.5)',
+        card: 'var(--shadow-card)',
       },
       keyframes: {
         shimmer: { '100%': { transform: 'translateX(100%)' } },

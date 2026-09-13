@@ -1,11 +1,27 @@
 import { Link } from 'react-router-dom'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { ArrowDownRight, ArrowUpRight, Plus, Receipt, TrendUp, Wallet } from '@phosphor-icons/react'
+import { format, parseISO, startOfMonth, subMonths } from 'date-fns'
+import { id } from 'date-fns/locale'
 import { getByCategory, getSummary, getTrend } from '../api/analytics'
 import { getWallets } from '../api/wallets'
 import { getTransactions } from '../api/transactions'
 import { formatRupiah } from '../lib/format'
+import { useChartTheme } from '../lib/chartTheme'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import PageHeader from '../components/PageHeader'
@@ -13,13 +29,9 @@ import Skeleton from '../components/Skeleton'
 import SpotlightCard from '../components/SpotlightCard'
 import StatCard from '../components/StatCard'
 
-const PIE_COLORS = ['#10b981', '#34d399', '#6ee7b7', '#a7f3d0', '#2dd4bf', '#14b8a6']
-
-const tooltipStyle = {
-  background: '#111514',
-  border: '1px solid rgba(255,255,255,0.14)',
-  borderRadius: '12px',
-  color: '#e7ebe9',
+function formatTrendDate(date: string) {
+  const d = parseISO(date.length === 7 ? `${date}-01` : date)
+  return date.length === 10 ? format(d, 'dd MMM', { locale: id }) : format(d, 'MMM yyyy', { locale: id })
 }
 
 function DashboardSkeleton() {
@@ -40,10 +52,19 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const chart = useChartTheme()
+  const trendRange = useMemo(() => {
+    const now = new Date()
+    const fmt = (d: Date) => format(d, 'yyyy-MM-dd')
+    return { from: fmt(startOfMonth(subMonths(now, 5))), to: fmt(now) }
+  }, [])
   const summaryQ = useQuery({ queryKey: ['summary'], queryFn: () => getSummary() })
   const breakdownQ = useQuery({ queryKey: ['by-category'], queryFn: () => getByCategory() })
   const walletsQ = useQuery({ queryKey: ['wallets'], queryFn: getWallets })
-  const trendQ = useQuery({ queryKey: ['monthly-trend'], queryFn: () => getTrend() })
+  const trendQ = useQuery({
+    queryKey: ['trend-6m', trendRange.from, trendRange.to],
+    queryFn: () => getTrend(trendRange),
+  })
   const transactionsQ = useQuery({ queryKey: ['transactions'], queryFn: () => getTransactions() })
 
   const loading = summaryQ.isLoading || walletsQ.isLoading || breakdownQ.isLoading
@@ -72,7 +93,7 @@ export default function DashboardPage() {
   const wallets = walletsQ.data ?? []
   const breakdown = breakdownQ.data ?? []
   const summary = summaryQ.data
-  const trend = (trendQ.data ?? []).map((m) => ({ ...m, net: m.income - m.expense }))
+  const trend = trendQ.data ?? []
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0)
   const totalExpense = breakdown.reduce((sum, b) => sum + b.amount, 0)
   const top = breakdown.reduce<{ category: string; amount: number } | null>(
@@ -93,7 +114,7 @@ export default function DashboardPage() {
         action={
           <Link
             to="/transactions"
-            className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-brand-bright active:scale-[0.98]"
+            className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright active:scale-[0.98]"
           >
             <Plus size={16} weight="bold" /> Catat
           </Link>
@@ -182,10 +203,10 @@ export default function DashboardPage() {
                       stroke="none"
                     >
                       {breakdown.map((_, i) => (
-                        <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                        <Cell key={i} fill={chart.pie[i % chart.pie.length]} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(v) => formatRupiah(Number(v))} contentStyle={tooltipStyle} />
+                    <Tooltip formatter={(v) => formatRupiah(Number(v))} contentStyle={chart.tooltip} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
@@ -201,7 +222,7 @@ export default function DashboardPage() {
                     <span className="flex items-center gap-2 text-fg-secondary">
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ background: PIE_COLORS[i % PIE_COLORS.length] }}
+                        style={{ background: chart.pie[i % chart.pie.length] }}
                       />
                       {b.category}
                     </span>
@@ -215,7 +236,7 @@ export default function DashboardPage() {
 
         <SpotlightCard className="p-5">
           <h3 className="mb-4 flex items-center gap-2 font-semibold text-fg-primary">
-            <TrendUp className="text-brand-bright" size={18} /> Tren Net 6 Bulan
+            <TrendUp className="text-brand-bright" size={18} /> Tren 6 Bulan
           </h3>
           {trend.length === 0 ? (
             <EmptyState title="Belum ada data tren" />
@@ -223,19 +244,53 @@ export default function DashboardPage() {
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={trend}>
                 <defs>
-                  <linearGradient id="netGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                  <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={chart.income} stopOpacity={0.35} />
+                    <stop offset="100%" stopColor={chart.income} stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={chart.expense} stopOpacity={0.35} />
+                    <stop offset="100%" stopColor={chart.expense} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <Tooltip formatter={(v) => formatRupiah(Number(v))} contentStyle={tooltipStyle} />
+                <CartesianGrid stroke={chart.grid} vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={formatTrendDate}
+                  tick={{ fill: chart.axis, fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: chart.axisMuted, fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={60}
+                />
+                <Tooltip
+                  labelFormatter={(label) => formatTrendDate(String(label))}
+                  formatter={(v, name) => [
+                    formatRupiah(Number(v)),
+                    name === 'income' ? 'Pemasukan' : 'Pengeluaran',
+                  ]}
+                  contentStyle={chart.tooltip}
+                />
+                <Legend />
                 <Area
                   type="monotone"
-                  dataKey="net"
-                  name="Net"
-                  stroke="#10b981"
+                  dataKey="income"
+                  name="Pemasukan"
+                  stroke={chart.income}
                   strokeWidth={2}
-                  fill="url(#netGrad)"
+                  fill="url(#incomeGrad)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="expense"
+                  name="Pengeluaran"
+                  stroke={chart.expense}
+                  strokeWidth={2}
+                  fill="url(#expenseGrad)"
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -293,7 +348,7 @@ export default function DashboardPage() {
                       <span className="text-fg-primary">{w.name}</span>
                       <span className="tabular-nums text-fg-secondary">{pct}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/5">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-hover">
                       <div
                         className="h-full rounded-full bg-brand transition-all"
                         style={{ width: `${pct}%` }}

@@ -20,8 +20,7 @@ import SpotlightCard from '../components/SpotlightCard'
 import TableSkeleton from '../components/TableSkeleton'
 import { useToast } from '../components/toast-context'
 
-const inputClass =
-  'w-full rounded-xl border border-line bg-white/5 px-3 py-2 text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none'
+const inputClass = 'field'
 
 type TypeFilter = '' | '0' | '1'
 
@@ -127,7 +126,7 @@ export default function TransactionsPage() {
         action={
           <button
             onClick={() => setOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-brand-bright active:scale-[0.98]"
+            className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright active:scale-[0.98]"
           >
             <Plus size={16} weight="bold" /> Catat
           </button>
@@ -149,7 +148,7 @@ export default function TransactionsPage() {
           action={
             <button
               onClick={() => setOpen(true)}
-              className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-brand-bright"
+              className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright"
             >
               <Plus size={16} weight="bold" /> Catat pertama
             </button>
@@ -164,7 +163,7 @@ export default function TransactionsPage() {
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted"
               />
               <input
-                className="w-full rounded-xl border border-line bg-white/5 py-2 pl-9 pr-3 text-sm text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none"
+                className="w-full rounded-xl border border-line bg-hover py-2 pl-9 pr-3 text-sm text-fg-primary placeholder:text-fg-muted focus:border-brand focus:outline-none"
                 placeholder="Cari kategori, dompet, catatan…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -252,7 +251,7 @@ export default function TransactionsPage() {
                 {filtered.map((t, i) => (
                   <tr
                     key={t.id}
-                    className="border-b border-line/60 transition-colors last:border-b-0 hover:bg-white/[0.03]"
+                    className="border-b border-line/60 transition-colors last:border-b-0 hover:bg-hover"
                   >
                     <td className="px-4 py-3 text-sm tabular-nums text-fg-muted">
                       {(page - 1) * PAGE_SIZE + i + 1}
@@ -395,7 +394,7 @@ export default function TransactionsPage() {
           </div>
           <button
             disabled={create.isPending}
-            className="w-full rounded-xl bg-brand py-2.5 font-semibold text-ink-950 transition-colors hover:bg-brand-bright disabled:opacity-60"
+            className="w-full rounded-xl bg-brand py-2.5 font-semibold text-onbrand transition-colors hover:bg-brand-bright disabled:opacity-60"
             type="submit"
           >
             {create.isPending ? 'Menyimpan…' : 'Simpan'}

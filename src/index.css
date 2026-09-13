@@ -3,17 +3,80 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  :root,
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --c-bg: 246 247 246;
+    --c-elevated: 255 255 255;
+    --c-surface: 255 255 255;
+    --c-surface-a: 1;
+    --c-hover: 15 23 20;
+    --c-hover-a: 0.05;
+    --c-hover-strong-a: 0.09;
+    --c-scrim: 15 23 20;
+    --c-scrim-a: 0.45;
+    --c-line: 15 23 20;
+    --c-line-a: 0.1;
+    --c-line-strong-a: 0.18;
+    --c-line-faint-a: 0.06;
+    --c-fg: 17 21 20;
+    --c-fg-secondary: 90 99 95;
+    --c-fg-muted: 122 131 127;
+    --c-brand: 5 150 105;
+    --c-brand-bright: 4 120 87;
+    --c-brand-dim-a: 0.1;
+    --c-danger: 220 38 38;
+    --c-on-brand: 255 255 255;
+    --c-shimmer: 15 23 20;
+    --c-shimmer-a: 0.06;
+    --grain-opacity: 0.015;
+    --shadow-card: 0 10px 30px -18px rgba(15, 23, 20, 0.25);
+  }
+
+  :root[data-theme='dark'] {
     color-scheme: dark;
+    --c-bg: 12 15 14;
+    --c-elevated: 17 21 20;
+    --c-surface: 255 255 255;
+    --c-surface-a: 0.04;
+    --c-hover: 255 255 255;
+    --c-hover-a: 0.05;
+    --c-hover-strong-a: 0.1;
+    --c-scrim: 0 0 0;
+    --c-scrim-a: 0.6;
+    --c-line: 255 255 255;
+    --c-line-a: 0.08;
+    --c-line-strong-a: 0.14;
+    --c-line-faint-a: 0.06;
+    --c-fg: 231 235 233;
+    --c-fg-secondary: 154 164 160;
+    --c-fg-muted: 107 118 114;
+    --c-brand: 16 185 129;
+    --c-brand-bright: 52 211 153;
+    --c-brand-dim-a: 0.12;
+    --c-danger: 248 113 113;
+    --c-on-brand: 12 15 14;
+    --c-shimmer: 255 255 255;
+    --c-shimmer-a: 0.1;
+    --grain-opacity: 0.04;
+    --shadow-card: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+  section[id] {
+    scroll-margin-top: 96px;
   }
   body {
-    @apply bg-ink-950 font-sans text-fg-primary antialiased;
+    @apply bg-bg font-sans text-fg-primary antialiased;
+    transition: background-color 200ms ease;
   }
   ::selection {
-    background: rgba(16, 185, 129, 0.3);
+    background: rgb(var(--c-brand) / 0.3);
   }
   :focus-visible {
-    outline: 2px solid #10b981;
+    outline: 2px solid rgb(var(--c-brand));
     outline-offset: 2px;
   }
 }
@@ -24,12 +87,23 @@
     inset: 0;
     z-index: 50;
     pointer-events: none;
-    opacity: 0.04;
+    opacity: var(--grain-opacity);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .bg-hero-glow {
+    background:
+      radial-gradient(60% 55% at 15% 0%, rgb(var(--c-brand) / 0.16), transparent 70%),
+      radial-gradient(45% 45% at 100% 10%, rgb(var(--c-brand) / 0.08), transparent 70%);
+  }
+  .field {
+    @apply w-full rounded-xl border border-line bg-hover px-3 py-2 text-fg-primary transition-colors placeholder:text-fg-muted focus:border-brand focus:outline-none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
@@ -39,15 +113,15 @@
 }
 
 .date-range-picker .rdp-root {
-  --rdp-accent-color: #34d399;
-  --rdp-accent-background-color: rgba(16, 185, 129, 0.12);
-  --rdp-today-color: #34d399;
-  --rdp-range_start-date-background-color: #10b981;
-  --rdp-range_start-color: #0c0f0e;
-  --rdp-range_end-date-background-color: #10b981;
-  --rdp-range_end-color: #0c0f0e;
-  --rdp-range_middle-background-color: rgba(16, 185, 129, 0.15);
-  --rdp-range_middle-color: #34d399;
+  --rdp-accent-color: rgb(var(--c-brand-bright));
+  --rdp-accent-background-color: rgb(var(--c-brand) / 0.12);
+  --rdp-today-color: rgb(var(--c-brand));
+  --rdp-range_start-date-background-color: rgb(var(--c-brand));
+  --rdp-range_start-color: rgb(var(--c-on-brand));
+  --rdp-range_end-date-background-color: rgb(var(--c-brand));
+  --rdp-range_end-color: rgb(var(--c-on-brand));
+  --rdp-range_middle-background-color: rgb(var(--c-brand) / 0.15);
+  --rdp-range_middle-color: rgb(var(--c-brand-bright));
   --rdp-outside-opacity: 0.4;
   --rdp-day-width: 36px;
   --rdp-day-height: 36px;
@@ -55,11 +129,11 @@
 }
 .date-range-picker .rdp-month_caption,
 .date-range-picker .rdp-weekday {
-  color: #9aa4a0;
+  color: rgb(var(--c-fg-secondary));
 }
 .date-range-picker .rdp-day_button {
-  color: #e7ebe9;
+  color: rgb(var(--c-fg));
 }
 .date-range-picker .rdp-day_button:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: rgb(var(--c-hover) / var(--c-hover-strong-a));
 }

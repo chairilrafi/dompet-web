@@ -30,6 +30,7 @@ import { getByCategory, getSummary, getTrend, getWalletRecap } from '../api/anal
 import { getTransactions } from '../api/transactions'
 import { getWallets } from '../api/wallets'
 import { formatRupiah } from '../lib/format'
+import { useChartTheme } from '../lib/chartTheme'
 import DateRangePicker from '../components/DateRangePicker'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
@@ -38,15 +39,6 @@ import Skeleton from '../components/Skeleton'
 import SlideOver from '../components/SlideOver'
 import SpotlightCard from '../components/SpotlightCard'
 import StatCard from '../components/StatCard'
-
-const PIE_COLORS = ['#f87171', '#fb7185', '#fca5a5', '#f43f5e', '#e11d48', '#fda4af', '#ef4444', '#fbbf24']
-
-const tooltipStyle = {
-  background: '#111514',
-  border: '1px solid rgba(255,255,255,0.14)',
-  borderRadius: '12px',
-  color: '#e7ebe9',
-}
 
 type Preset = 'thisMonth' | 'lastMonth' | '3m' | '6m' | '12m' | 'custom'
 
@@ -126,6 +118,7 @@ function Delta({
 }
 
 export default function AnalyticsPage() {
+  const chart = useChartTheme()
   const [preset, setPreset] = useState<Preset>('thisMonth')
   const [customFrom, setCustomFrom] = useState<Date | undefined>()
   const [customTo, setCustomTo] = useState<Date | undefined>()
@@ -319,24 +312,24 @@ export default function AnalyticsPage() {
                 <AreaChart data={trend}>
                   <defs>
                     <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                      <stop offset="0%" stopColor={chart.income} stopOpacity={0.35} />
+                      <stop offset="100%" stopColor={chart.income} stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#f87171" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#f87171" stopOpacity={0} />
+                      <stop offset="0%" stopColor={chart.expense} stopOpacity={0.35} />
+                      <stop offset="100%" stopColor={chart.expense} stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                  <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis
                     dataKey="date"
                     tickFormatter={formatTrendDate}
-                    tick={{ fill: '#9aa4a0', fontSize: 12 }}
+                    tick={{ fill: chart.axis, fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: '#6b7672', fontSize: 12 }}
+                    tick={{ fill: chart.axisMuted, fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                     width={60}
@@ -347,14 +340,14 @@ export default function AnalyticsPage() {
                       formatRupiah(Number(v)),
                       name === 'income' ? 'Pemasukan' : 'Pengeluaran',
                     ]}
-                    contentStyle={tooltipStyle}
+                    contentStyle={chart.tooltip}
                   />
                   <Legend />
                   <Area
                     type="monotone"
                     dataKey="income"
                     name="Pemasukan"
-                    stroke="#10b981"
+                    stroke={chart.income}
                     strokeWidth={2}
                     fill="url(#incomeGrad)"
                   />
@@ -362,7 +355,7 @@ export default function AnalyticsPage() {
                     type="monotone"
                     dataKey="expense"
                     name="Pengeluaran"
-                    stroke="#f87171"
+                    stroke={chart.expense}
                     strokeWidth={2}
                     fill="url(#expenseGrad)"
                   />
@@ -398,10 +391,10 @@ export default function AnalyticsPage() {
                           stroke="none"
                         >
                           {visible.map((b, i) => (
-                            <Cell key={b.categoryId} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                            <Cell key={b.categoryId} fill={chart.pieExpense[i % chart.pieExpense.length]} />
                           ))}
                         </Pie>
-                        <Tooltip formatter={(v) => formatRupiah(Number(v))} contentStyle={tooltipStyle} />
+                        <Tooltip formatter={(v) => formatRupiah(Number(v))} contentStyle={chart.tooltip} />
                       </PieChart>
                     </ResponsiveContainer>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
@@ -424,7 +417,7 @@ export default function AnalyticsPage() {
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{
-                              background: PIE_COLORS[i % PIE_COLORS.length],
+                              background: chart.pieExpense[i % chart.pieExpense.length],
                               opacity: b.hidden ? 0.3 : 1,
                             }}
                           />
@@ -472,7 +465,7 @@ export default function AnalyticsPage() {
                             {formatRupiah(r.net)}
                           </span>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-white/5">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-hover">
                           <div
                             className={`h-full rounded-full transition-all ${
                               positive ? 'bg-brand' : 'bg-danger'
@@ -504,10 +497,10 @@ export default function AnalyticsPage() {
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={visible}>
-                    <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                    <CartesianGrid stroke={chart.grid} vertical={false} />
                     <XAxis
                       dataKey="category"
-                      tick={{ fill: '#9aa4a0', fontSize: 12 }}
+                      tick={{ fill: chart.axis, fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       interval={0}
@@ -516,19 +509,19 @@ export default function AnalyticsPage() {
                       height={60}
                     />
                     <YAxis
-                      tick={{ fill: '#6b7672', fontSize: 12 }}
+                      tick={{ fill: chart.axisMuted, fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       width={60}
                     />
                     <Tooltip
                       formatter={(v, name) => [formatRupiah(Number(v)), name === 'Sekarang' ? 'Periode ini' : 'Sebelumnya']}
-                      contentStyle={tooltipStyle}
-                      cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                      contentStyle={chart.tooltip}
+                      cursor={{ fill: chart.cursor }}
                     />
                     <Legend />
-                    <Bar dataKey="prevAmount" name="Sebelumnya" fill="#6b7672" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    <Bar dataKey="amount" name="Sekarang" fill="#f87171" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                    <Bar dataKey="prevAmount" name="Sebelumnya" fill={chart.neutral} radius={[4, 4, 0, 0]} maxBarSize={24} />
+                    <Bar dataKey="amount" name="Sekarang" fill={chart.expense} radius={[4, 4, 0, 0]} maxBarSize={24} />
                   </BarChart>
                 </ResponsiveContainer>
                 <div className="overflow-x-auto">
@@ -546,7 +539,7 @@ export default function AnalyticsPage() {
                         <tr
                           key={b.categoryId}
                           onClick={() => setDrill({ categoryId: b.categoryId, name: b.category })}
-                          className="cursor-pointer text-fg-primary transition-colors hover:bg-white/5"
+                          className="cursor-pointer text-fg-primary transition-colors hover:bg-hover"
                         >
                           <td className="py-2 pr-3 font-medium">{b.category}</td>
                           <td className="py-2 pr-3 text-right tabular-nums">{formatRupiah(b.amount)}</td>

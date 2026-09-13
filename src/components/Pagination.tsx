@@ -50,8 +50,8 @@ export default function Pagination({
               aria-current={p === page ? 'page' : undefined}
               className={`min-w-8 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
                 p === page
-                  ? 'bg-brand text-ink-950'
-                  : 'text-fg-secondary hover:bg-white/5 hover:text-fg-primary'
+                  ? 'bg-brand text-onbrand'
+                  : 'text-fg-secondary hover:bg-hover hover:text-fg-primary'
               }`}
             >
               {p}

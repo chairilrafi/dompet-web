@@ -15,7 +15,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
   return (
     <div
       role="status"
-      className={`pointer-events-auto flex items-center gap-3 rounded-xl border bg-ink-900 px-4 py-3 shadow-card ${styles[item.type]}`}
+      className={`pointer-events-auto flex items-center gap-3 rounded-xl border bg-elevated px-4 py-3 shadow-card ${styles[item.type]}`}
     >
       <Icon size={18} className="shrink-0" />
       <p className="flex-1 text-sm text-fg-primary">{item.message}</p>

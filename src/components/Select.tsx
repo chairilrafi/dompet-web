@@ -50,7 +50,7 @@ export default function Select({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-white/5 px-3 py-2 text-left text-sm text-fg-primary transition-colors hover:border-line-strong focus:border-brand focus:outline-none ${
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-hover px-3 py-2 text-left text-sm text-fg-primary transition-colors hover:border-line-strong focus:border-brand focus:outline-none ${
           open ? 'border-brand' : ''
         }`}
       >
@@ -80,7 +80,7 @@ export default function Select({
                 className={`flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                   o.value === value
                     ? 'bg-brand-dim font-medium text-brand-bright'
-                    : 'text-fg-primary hover:bg-white/5'
+                    : 'text-fg-primary hover:bg-hover'
                 }`}
               >
                 {o.label}
