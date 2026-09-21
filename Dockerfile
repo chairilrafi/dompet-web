@@ -4,7 +4,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci || npm install
 COPY . .
 # Diisi CI saat build image homelab (punya default = URL API publik).
-ARG VITE_API_URL=https://api-dompet.chairil.net/api
+ARG VITE_API_URL=https://dompet-api.chairil.net/api
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
