@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { PencilSimple, Plus, Tag } from '@phosphor-icons/react'
+import { ChartPieSlice, PencilSimple, Plus, Tag } from '@phosphor-icons/react'
 import { createCategory, deleteCategory, getCategories, updateCategory } from '../api/categories'
 import type { Category, CategoryType } from '../api/types'
 import ConfirmButton from '../components/ConfirmButton'
@@ -9,6 +9,7 @@ import PageHeader from '../components/PageHeader'
 import Select from '../components/Select'
 import SlideOver from '../components/SlideOver'
 import SpotlightCard from '../components/SpotlightCard'
+import Toggle from '../components/Toggle'
 import { useToast } from '../components/toast-context'
 
 const inputClass = 'field'
@@ -16,9 +17,10 @@ const inputClass = 'field'
 interface FormState {
   name: string
   type: CategoryType
+  excludeFromReports: boolean
 }
 
-const emptyForm: FormState = { name: '', type: 1 }
+const emptyForm: FormState = { name: '', type: 1, excludeFromReports: false }
 
 export default function CategoriesPage() {
   const queryClient = useQueryClient()
@@ -29,10 +31,17 @@ export default function CategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null)
   const [error, setError] = useState('')
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['categories'] })
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['categories'] })
+    queryClient.invalidateQueries({ queryKey: ['summary'] })
+    queryClient.invalidateQueries({ queryKey: ['by-category'] })
+    queryClient.invalidateQueries({ queryKey: ['trend'] })
+    queryClient.invalidateQueries({ queryKey: ['wallet-recap'] })
+    queryClient.invalidateQueries({ queryKey: ['excluded-totals'] })
+  }
 
   const create = useMutation({
-    mutationFn: () => createCategory(form.name, form.type),
+    mutationFn: () => createCategory(form.name, form.type, form.excludeFromReports),
     onSuccess: () => {
       setOpen(false)
       setForm(emptyForm)
@@ -43,7 +52,7 @@ export default function CategoriesPage() {
   })
 
   const update = useMutation({
-    mutationFn: () => updateCategory(editing!.id, form.name, form.type),
+    mutationFn: () => updateCategory(editing!.id, form.name, form.type, form.excludeFromReports),
     onSuccess: () => {
       setOpen(false)
       setForm(emptyForm)
@@ -79,7 +88,7 @@ export default function CategoriesPage() {
 
   function openEdit(c: Category) {
     setEditing(c)
-    setForm({ name: c.name, type: c.type })
+    setForm({ name: c.name, type: c.type, excludeFromReports: c.excludeFromReports })
     setError('')
     setOpen(true)
   }
@@ -99,13 +108,26 @@ export default function CategoriesPage() {
         items.map((c) => (
           <SpotlightCard key={c.id} className="p-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-dim text-brand-bright">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    c.excludeFromReports
+                      ? 'bg-hover text-fg-muted'
+                      : 'bg-brand-dim text-brand-bright'
+                  }`}
+                >
                   <Tag size={16} />
                 </span>
-                <p className="font-medium text-fg-primary">{c.name}</p>
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-fg-primary">{c.name}</p>
+                  {c.excludeFromReports && (
+                    <p className="flex items-center gap-1 text-xs text-fg-muted">
+                      <ChartPieSlice size={12} /> tidak dihitung di analitik
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="flex gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   aria-label={`Edit ${c.name}`}
                   onClick={() => openEdit(c)}
@@ -173,6 +195,14 @@ export default function CategoriesPage() {
                 { value: '0', label: 'Pemasukan' },
                 { value: '1', label: 'Pengeluaran' },
               ]}
+            />
+          </div>
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <Toggle
+              checked={form.excludeFromReports}
+              onChange={(v) => setForm({ ...form, excludeFromReports: v })}
+              label="Kecualikan dari analitik"
+              description="Cocok untuk transfer antar dompet sendiri atau transaksi uji coba. Saldo dompet tetap dihitung."
             />
           </div>
           <button

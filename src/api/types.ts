@@ -18,6 +18,8 @@ export interface Category {
   id: number
   name: string
   type: CategoryType
+  /** true = tidak dihitung di analitik (transfer internal / uji coba). */
+  excludeFromReports: boolean
 }
 
 export interface Transaction {
@@ -50,6 +52,11 @@ export interface CategoryBreakdown {
 
 export interface TrendPoint {
   date: string
+  income: number
+  expense: number
+}
+
+export interface ExcludedTotals {
   income: number
   expense: number
 }

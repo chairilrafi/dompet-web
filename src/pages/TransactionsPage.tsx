@@ -1,11 +1,25 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Funnel, MagnifyingGlass, Plus } from '@phosphor-icons/react'
-import { createTransaction, deleteTransaction, getTransactions } from '../api/transactions'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Funnel,
+  MagnifyingGlass,
+  PencilSimple,
+  Plus,
+  Trash,
+} from '@phosphor-icons/react'
+import {
+  createTransaction,
+  deleteTransaction,
+  getTransactions,
+  updateTransaction,
+} from '../api/transactions'
 import { getWallets } from '../api/wallets'
 import { getCategories } from '../api/categories'
-import type { CategoryType } from '../api/types'
+import type { CategoryType, Transaction } from '../api/types'
 import { formatRupiah } from '../lib/format'
+import { toDateParam } from '../lib/date'
 import ConfirmButton from '../components/ConfirmButton'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
@@ -25,6 +39,22 @@ const inputClass = 'field'
 type TypeFilter = '' | '0' | '1'
 
 const PAGE_SIZE = 20
+
+interface FormState {
+  walletId: string
+  categoryId: string
+  amount: string
+  note: string
+  date: Date
+}
+
+const emptyForm = (): FormState => ({
+  walletId: '',
+  categoryId: '',
+  amount: '',
+  note: '',
+  date: new Date(),
+})
 
 export default function TransactionsPage() {
   const queryClient = useQueryClient()
@@ -46,66 +76,117 @@ export default function TransactionsPage() {
           ...(typeFilter === '' ? {} : { type: Number(typeFilter) as CategoryType }),
           ...(categoryFilter === '' ? {} : { categoryId: Number(categoryFilter) }),
           ...(walletFilter === '' ? {} : { walletId: Number(walletFilter) }),
-          ...(dateFrom
-            ? { dateFrom: new Date(dateFrom.getFullYear(), dateFrom.getMonth(), dateFrom.getDate()).toISOString() }
-            : {}),
-          ...(dateTo
-            ? { dateTo: new Date(dateTo.getFullYear(), dateTo.getMonth(), dateTo.getDate(), 23, 59, 59, 999).toISOString() }
-            : {}),
+          ...(dateFrom ? { dateFrom: toDateParam(dateFrom) } : {}),
+          ...(dateTo ? { dateTo: toDateParam(dateTo) } : {}),
         },
         page,
         PAGE_SIZE,
       ),
   })
 
-  const [open, setOpen] = useState(false)
-  const [walletId, setWalletId] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [amount, setAmount] = useState('')
-  const [note, setNote] = useState('')
-  const [date, setDate] = useState<Date>(() => new Date())
+  const [createOpen, setCreateOpen] = useState(false)
+  const [form, setForm] = useState<FormState>(emptyForm)
   const [error, setError] = useState('')
+
+  // Sidepanel: detail transaksi terpilih + mode edit.
+  const [selected, setSelected] = useState<Transaction | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [editForm, setEditForm] = useState<FormState>(emptyForm)
+
+  useEffect(() => {
+    setEditing(false)
+    setError('')
+  }, [selected?.id])
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['transactions'] })
     queryClient.invalidateQueries({ queryKey: ['wallets'] })
+    queryClient.invalidateQueries({ queryKey: ['summary'] })
+    queryClient.invalidateQueries({ queryKey: ['by-category'] })
+    queryClient.invalidateQueries({ queryKey: ['trend'] })
+    queryClient.invalidateQueries({ queryKey: ['wallet-recap'] })
   }
 
   const create = useMutation({
     mutationFn: () => {
-      const category = categories.find((c) => c.id === Number(categoryId))!
+      const category = categories.find((c) => c.id === Number(form.categoryId))
+      if (!category) throw new Error('Kategori belum dipilih')
       return createTransaction({
-        walletId: Number(walletId),
-        categoryId: Number(categoryId),
-        amount: Number(amount),
+        walletId: Number(form.walletId),
+        categoryId: Number(form.categoryId),
+        amount: Number(form.amount),
         type: category.type,
-        note: note || null,
-        date: new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString(),
+        note: form.note || null,
+        date: toDateParam(form.date),
       })
     },
     onSuccess: () => {
-      setAmount('')
-      setNote('')
-      setDate(new Date())
-      setOpen(false)
+      setForm(emptyForm())
+      setCreateOpen(false)
       toast('Transaksi dicatat')
       invalidate()
     },
     onError: () => setError('Gagal menyimpan transaksi. Coba lagi.'),
   })
 
+  const update = useMutation({
+    mutationFn: () => {
+      const category = categories.find((c) => c.id === Number(editForm.categoryId))
+      if (!category || !selected) throw new Error('Data tidak lengkap')
+      return updateTransaction(selected.id, {
+        walletId: Number(editForm.walletId),
+        categoryId: Number(editForm.categoryId),
+        amount: Number(editForm.amount),
+        type: category.type,
+        note: editForm.note || null,
+        date: toDateParam(editForm.date),
+      })
+    },
+    onSuccess: (data) => {
+      setSelected(data)
+      setEditing(false)
+      toast('Transaksi diperbarui')
+      invalidate()
+    },
+    onError: () => setError('Gagal menyimpan perubahan. Coba lagi.'),
+  })
+
   const remove = useMutation({
     mutationFn: (id: number) => deleteTransaction(id),
     onSuccess: () => {
+      setSelected(null)
       toast('Transaksi dihapus')
       invalidate()
     },
+    onError: () => setError('Gagal menghapus transaksi.'),
   })
 
-  function onSubmit(e: FormEvent) {
+  function onCreateSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
     create.mutate()
+  }
+
+  function onEditSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    update.mutate()
+  }
+
+  function openDetail(t: Transaction) {
+    setSelected(t)
+    setEditing(false)
+  }
+
+  function startEdit(t: Transaction) {
+    setEditForm({
+      walletId: String(t.walletId),
+      categoryId: String(t.categoryId),
+      amount: String(t.amount),
+      note: t.note ?? '',
+      date: new Date(t.date),
+    })
+    setEditing(true)
   }
 
   const all = transactionsQ.data?.items ?? []
@@ -118,6 +199,8 @@ export default function TransactionsPage() {
       )
     : all
 
+  const editingCategory = categories.find((c) => c.id === Number(editForm.categoryId))
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -125,7 +208,7 @@ export default function TransactionsPage() {
         subtitle={totalCount > 0 ? `${totalCount} catatan` : 'Catat dan kelola transaksi'}
         action={
           <button
-            onClick={() => setOpen(true)}
+            onClick={() => setCreateOpen(true)}
             className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright active:scale-[0.98]"
           >
             <Plus size={16} weight="bold" /> Catat
@@ -147,7 +230,7 @@ export default function TransactionsPage() {
           description="Catat pengeluaran atau pemasukan pertamamu."
           action={
             <button
-              onClick={() => setOpen(true)}
+              onClick={() => setCreateOpen(true)}
               className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-onbrand transition-colors hover:bg-brand-bright"
             >
               <Plus size={16} weight="bold" /> Catat pertama
@@ -217,20 +300,20 @@ export default function TransactionsPage() {
                   ]}
                 />
               </div>
-  <DateRangePicker
-    from={dateFrom}
-    to={dateTo}
-    onChange={(f, t) => {
-      setDateFrom(f)
-      setDateTo(t)
-      setPage(1)
-    }}
-    onClear={() => {
-      setDateFrom(undefined)
-      setDateTo(undefined)
-      setPage(1)
-    }}
-  />
+              <DateRangePicker
+                from={dateFrom}
+                to={dateTo}
+                onChange={(f, t) => {
+                  setDateFrom(f)
+                  setDateTo(t)
+                  setPage(1)
+                }}
+                onClear={() => {
+                  setDateFrom(undefined)
+                  setDateTo(undefined)
+                  setPage(1)
+                }}
+              />
             </div>
           </div>
 
@@ -251,7 +334,8 @@ export default function TransactionsPage() {
                 {filtered.map((t, i) => (
                   <tr
                     key={t.id}
-                    className="border-b border-line/60 transition-colors last:border-b-0 hover:bg-hover"
+                    onClick={() => openDetail(t)}
+                    className="cursor-pointer border-b border-line/60 transition-colors last:border-b-0 hover:bg-hover"
                   >
                     <td className="px-4 py-3 text-sm tabular-nums text-fg-muted">
                       {(page - 1) * PAGE_SIZE + i + 1}
@@ -277,7 +361,16 @@ export default function TransactionsPage() {
                       {formatRupiah(t.amount)}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <ConfirmButton onConfirm={() => remove.mutate(t.id)} busy={remove.isPending} />
+                      <button
+                        aria-label={`Detail transaksi ${t.categoryName}`}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openDetail(t)
+                        }}
+                        className="rounded-lg border border-line p-2 text-fg-secondary transition-colors hover:border-brand/40 hover:text-brand-bright"
+                      >
+                        <PencilSimple size={16} />
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -287,44 +380,44 @@ export default function TransactionsPage() {
 
           <ul className="divide-y divide-line/60 md:hidden">
             {filtered.map((t, i) => (
-              <li key={t.id} className="flex items-start gap-3 p-4">
-                <div
-                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                    t.type === 0 ? 'bg-brand-dim text-brand-bright' : 'bg-danger/10 text-danger'
-                  }`}
+              <li key={t.id}>
+                <button
+                  onClick={() => openDetail(t)}
+                  className="flex w-full items-start gap-3 p-4 text-left transition-colors active:bg-hover"
                 >
-                  {t.type === 0 ? '+' : '-'}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate font-medium text-fg-primary">{t.categoryName}</p>
-                    <p
-                      className={`whitespace-nowrap font-semibold tabular-nums ${
-                        t.type === 0 ? 'text-brand-bright' : 'text-danger'
-                      }`}
-                    >
-                      {t.type === 0 ? '+' : '-'}
-                      {formatRupiah(t.amount)}
+                  <div
+                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                      t.type === 0 ? 'bg-brand-dim text-brand-bright' : 'bg-danger/10 text-danger'
+                    }`}
+                  >
+                    {t.type === 0 ? '+' : '-'}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="truncate font-medium text-fg-primary">{t.categoryName}</p>
+                      <p
+                        className={`whitespace-nowrap font-semibold tabular-nums ${
+                          t.type === 0 ? 'text-brand-bright' : 'text-danger'
+                        }`}
+                      >
+                        {t.type === 0 ? '+' : '-'}
+                        {formatRupiah(t.amount)}
+                      </p>
+                    </div>
+                    <p className="truncate text-sm text-fg-secondary">
+                      {t.note || t.walletName}
+                      {t.note ? ` · ${t.walletName}` : ''}
+                    </p>
+                    <p className="text-xs text-fg-muted">
+                      #{i + 1} ·{' '}
+                      {new Date(t.date).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </p>
                   </div>
-                  <p className="truncate text-sm text-fg-secondary">
-                    {t.note || t.walletName}
-                    {t.note ? ` · ${t.walletName}` : ''}
-                  </p>
-                  <p className="text-xs text-fg-muted">
-                    #{i + 1} ·{' '}
-                    {new Date(t.date).toLocaleDateString('id-ID', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </p>
-                </div>
-                <ConfirmButton
-                  className="shrink-0"
-                  onConfirm={() => remove.mutate(t.id)}
-                  busy={remove.isPending}
-                />
+                </button>
               </li>
             ))}
           </ul>
@@ -344,15 +437,179 @@ export default function TransactionsPage() {
         </SpotlightCard>
       )}
 
-      <SlideOver open={open} title="Catat Transaksi" onClose={() => setOpen(false)}>
-        <form onSubmit={onSubmit} className="space-y-4">
+      {/* Panel detail / edit transaksi */}
+      <SlideOver
+        open={selected !== null}
+        title={editing ? 'Edit Transaksi' : 'Detail Transaksi'}
+        onClose={() => setSelected(null)}
+      >
+        {selected && !editing && (
+          <div className="space-y-5">
+            {error && <ErrorBanner message={error} />}
+            <div className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                    selected.type === 0
+                      ? 'bg-brand-dim text-brand-bright'
+                      : 'bg-danger/10 text-danger'
+                  }`}
+                >
+                  {selected.type === 0 ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-fg-primary">{selected.categoryName}</p>
+                  <p className="text-xs text-fg-muted">
+                    {selected.type === 0 ? 'Pemasukan' : 'Pengeluaran'} · {selected.walletName}
+                  </p>
+                </div>
+              </div>
+              <p
+                className={`mt-4 text-2xl font-semibold tabular-nums ${
+                  selected.type === 0 ? 'text-brand-bright' : 'text-danger'
+                }`}
+              >
+                {selected.type === 0 ? '+' : '-'}
+                {formatRupiah(selected.amount)}
+              </p>
+            </div>
+
+            <dl className="divide-y divide-line text-sm">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-fg-secondary">Tanggal</dt>
+                <dd className="font-medium text-fg-primary">
+                  {new Date(selected.date).toLocaleDateString('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-fg-secondary">Dompet</dt>
+                <dd className="font-medium text-fg-primary">{selected.walletName}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-fg-secondary">Kategori</dt>
+                <dd className="font-medium text-fg-primary">{selected.categoryName}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="shrink-0 text-fg-secondary">Catatan</dt>
+                <dd className="text-right text-fg-primary">
+                  {selected.note || <span className="text-fg-muted">—</span>}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-fg-secondary">ID</dt>
+                <dd className="font-mono text-xs text-fg-muted">#{selected.id}</dd>
+              </div>
+            </dl>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => startEdit(selected)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand py-2.5 font-semibold text-onbrand transition-colors hover:bg-brand-bright"
+              >
+                <PencilSimple size={16} /> Edit
+              </button>
+              <ConfirmButton onConfirm={() => remove.mutate(selected.id)} busy={remove.isPending} />
+            </div>
+            <p className="flex items-center justify-center gap-1.5 text-xs text-fg-muted">
+              <Trash size={12} /> Tombol hapus meminta konfirmasi.
+            </p>
+          </div>
+        )}
+
+        {selected && editing && (
+          <form onSubmit={onEditSubmit} className="space-y-4">
+            {error && <ErrorBanner message={error} />}
+            <div>
+              <label className="mb-1 block text-sm text-fg-secondary">Dompet</label>
+              <Select
+                ariaLabel="Dompet"
+                value={editForm.walletId}
+                onChange={(v) => setEditForm({ ...editForm, walletId: v })}
+                placeholder="Pilih dompet"
+                options={wallets.map((w) => ({ value: String(w.id), label: w.name }))}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-fg-secondary">Kategori</label>
+              <Select
+                ariaLabel="Kategori"
+                value={editForm.categoryId}
+                onChange={(v) => setEditForm({ ...editForm, categoryId: v })}
+                placeholder="Pilih kategori"
+                options={categories.map((c) => ({
+                  value: String(c.id),
+                  label: `${c.name} (${c.type === 0 ? 'Masuk' : 'Keluar'})`,
+                }))}
+              />
+              <p className="mt-1 text-xs text-fg-muted">
+                {editingCategory
+                  ? `Tipe transaksi mengikuti kategori: ${editingCategory.type === 0 ? 'pemasukan' : 'pengeluaran'}.`
+                  : 'Pilih kategori untuk menentukan tipe transaksi.'}
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-fg-secondary">Jumlah</label>
+              <RupiahInput
+                className={inputClass}
+                value={editForm.amount}
+                onChange={(v) => setEditForm({ ...editForm, amount: v })}
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-fg-secondary">Tanggal</label>
+              <DatePicker
+                value={editForm.date}
+                onChange={(d) => d && setEditForm({ ...editForm, date: d })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-fg-secondary">Catatan</label>
+              <input
+                className={inputClass}
+                value={editForm.note}
+                placeholder="Opsional"
+                onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="flex-1 rounded-xl border border-line py-2.5 font-semibold text-fg-secondary transition-colors hover:bg-hover"
+              >
+                Batal
+              </button>
+              <button
+                disabled={update.isPending}
+                className="flex-1 rounded-xl bg-brand py-2.5 font-semibold text-onbrand transition-colors hover:bg-brand-bright disabled:opacity-60"
+                type="submit"
+              >
+                {update.isPending ? 'Menyimpan…' : 'Simpan'}
+              </button>
+            </div>
+          </form>
+        )}
+      </SlideOver>
+
+      <SlideOver
+        open={createOpen}
+        title="Catat Transaksi"
+        onClose={() => setCreateOpen(false)}
+      >
+        <form onSubmit={onCreateSubmit} className="space-y-4">
           {error && <ErrorBanner message={error} />}
           <div>
             <label className="mb-1 block text-sm text-fg-secondary">Dompet</label>
             <Select
               ariaLabel="Dompet"
-              value={walletId}
-              onChange={setWalletId}
+              value={form.walletId}
+              onChange={(v) => setForm({ ...form, walletId: v })}
               placeholder="Pilih dompet"
               options={wallets.map((w) => ({ value: String(w.id), label: w.name }))}
             />
@@ -361,8 +618,8 @@ export default function TransactionsPage() {
             <label className="mb-1 block text-sm text-fg-secondary">Kategori</label>
             <Select
               ariaLabel="Kategori"
-              value={categoryId}
-              onChange={setCategoryId}
+              value={form.categoryId}
+              onChange={(v) => setForm({ ...form, categoryId: v })}
               placeholder="Pilih kategori"
               options={categories.map((c) => ({
                 value: String(c.id),
@@ -374,22 +631,22 @@ export default function TransactionsPage() {
             <label className="mb-1 block text-sm text-fg-secondary">Jumlah</label>
             <RupiahInput
               className={inputClass}
-              value={amount}
-              onChange={setAmount}
+              value={form.amount}
+              onChange={(v) => setForm({ ...form, amount: v })}
               placeholder="0"
             />
           </div>
           <div>
             <label className="mb-1 block text-sm text-fg-secondary">Tanggal</label>
-            <DatePicker value={date} onChange={(d) => d && setDate(d)} />
+            <DatePicker value={form.date} onChange={(d) => d && setForm({ ...form, date: d })} />
           </div>
           <div>
             <label className="mb-1 block text-sm text-fg-secondary">Catatan</label>
             <input
               className={inputClass}
-              value={note}
+              value={form.note}
               placeholder="Opsional"
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
             />
           </div>
           <button

@@ -26,7 +26,7 @@ import {
 } from '@phosphor-icons/react'
 import { subMonths, subDays, startOfMonth, endOfMonth, format, parseISO } from 'date-fns'
 import { id } from 'date-fns/locale'
-import { getByCategory, getSummary, getTrend, getWalletRecap } from '../api/analytics'
+import { getByCategory, getExcludedTotals, getSummary, getTrend, getWalletRecap } from '../api/analytics'
 import { getTransactions } from '../api/transactions'
 import { getWallets } from '../api/wallets'
 import { formatRupiah } from '../lib/format'
@@ -39,6 +39,7 @@ import Skeleton from '../components/Skeleton'
 import SlideOver from '../components/SlideOver'
 import SpotlightCard from '../components/SpotlightCard'
 import StatCard from '../components/StatCard'
+import Toggle from '../components/Toggle'
 
 type Preset = 'thisMonth' | 'lastMonth' | '3m' | '6m' | '12m' | 'custom'
 
@@ -124,6 +125,7 @@ export default function AnalyticsPage() {
   const [customTo, setCustomTo] = useState<Date | undefined>()
   const [hidden, setHidden] = useState<Set<number>>(new Set())
   const [drill, setDrill] = useState<{ categoryId: number; name: string } | null>(null)
+  const [includeExcluded, setIncludeExcluded] = useState(false)
   const [sortBy, setSortBy] = useState<'name' | 'amount' | 'date'>('date')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
@@ -132,12 +134,18 @@ export default function AnalyticsPage() {
     [preset, customFrom, customTo],
   )
 
-  const params = { from: range.from, to: range.to }
+  const params = { from: range.from, to: range.to, includeExcluded }
+  const totalsParams = { from: range.from, to: range.to }
 
   const summaryQ = useQuery({ queryKey: ['summary', params], queryFn: () => getSummary(params) })
   const breakdownQ = useQuery({ queryKey: ['by-category', params], queryFn: () => getByCategory(params) })
   const trendQ = useQuery({ queryKey: ['trend', params], queryFn: () => getTrend(params) })
   const recapQ = useQuery({ queryKey: ['wallet-recap', params], queryFn: () => getWalletRecap(params) })
+  const excludedQ = useQuery({
+    queryKey: ['excluded-totals', totalsParams],
+    queryFn: () => getExcludedTotals(totalsParams),
+    enabled: !includeExcluded,
+  })
   const walletsQ = useQuery({ queryKey: ['wallets'], queryFn: getWallets })
   const drillQ = useQuery({
     queryKey: ['drill', drill, params],
@@ -190,6 +198,7 @@ export default function AnalyticsPage() {
     breakdownQ.refetch()
     recapQ.refetch()
     walletsQ.refetch()
+    excludedQ.refetch()
   }
 
   return (
@@ -231,6 +240,22 @@ export default function AnalyticsPage() {
           </div>
         }
       />
+
+      <SpotlightCard className="p-4">
+        <Toggle
+          checked={includeExcluded}
+          onChange={setIncludeExcluded}
+          label="Sertakan transfer internal & transaksi uji coba"
+          description="Topup antar dompet dan transaksi Dev Testing tidak dihitung secara default, karena bukan konsumsi riil dan membuat pemasukan/pengeluaran tampak dua kali."
+          size="sm"
+        />
+        {!includeExcluded && excludedQ.data && (excludedQ.data.income > 0 || excludedQ.data.expense > 0) && (
+          <p className="mt-3 border-t border-line pt-3 text-xs tabular-nums text-fg-muted">
+            Dikecualikan periode ini: masuk {formatRupiah(excludedQ.data.income)} · keluar{' '}
+            {formatRupiah(excludedQ.data.expense)}
+          </p>
+        )}
+      </SpotlightCard>
 
       {anyError && (
         <ErrorBanner message="Gagal memuat data analitik." onRetry={retryAll} />

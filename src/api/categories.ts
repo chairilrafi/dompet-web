@@ -6,13 +6,18 @@ export async function getCategories(type?: CategoryType) {
   return data
 }
 
-export async function createCategory(name: string, type: CategoryType) {
-  const { data } = await api.post<Category>('/categories', { name, type })
+export async function createCategory(name: string, type: CategoryType, excludeFromReports = false) {
+  const { data } = await api.post<Category>('/categories', { name, type, excludeFromReports })
   return data
 }
 
-export async function updateCategory(id: number, name: string, type: CategoryType) {
-  const { data } = await api.put<Category>(`/categories/${id}`, { name, type })
+export async function updateCategory(
+  id: number,
+  name: string,
+  type: CategoryType,
+  excludeFromReports = false,
+) {
+  const { data } = await api.put<Category>(`/categories/${id}`, { name, type, excludeFromReports })
   return data
 }
 

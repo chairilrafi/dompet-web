@@ -34,6 +34,11 @@ export async function createTransaction(input: TransactionInput) {
   return data
 }
 
+export async function updateTransaction(id: number, input: TransactionInput) {
+  const { data } = await api.put<Transaction>(`/transactions/${id}`, input)
+  return data
+}
+
 export async function deleteTransaction(id: number) {
   await api.delete(`/transactions/${id}`)
 }
